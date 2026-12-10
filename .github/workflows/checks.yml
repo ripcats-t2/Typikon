@@ -1,0 +1,85 @@
+name: Checks
+
+on:
+  push:
+    branches: [main, beta]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust:
+    name: Rust checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - name: Check formatting
+        run: cargo fmt --check
+      - name: Run Clippy
+        run: cargo clippy --all-targets --all-features -- -D warnings
+      - name: Run tests
+        run: cargo test --locked
+
+  typescript:
+    name: TypeScript bindings
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: bindings/typescript/package-lock.json
+      - name: Install dependencies and test
+        working-directory: bindings/typescript
+        run: npm ci && npm test
+      - name: Build
+        working-directory: bindings/typescript
+        run: npm run build
+
+  go-bindings:
+    name: Go bindings
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            .
+            bindings/go/native
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.22"
+      - name: Build native libraries
+        run: |
+          cargo build --lib
+          cargo build --manifest-path bindings/go/native/Cargo.toml
+      - name: Run Go tests
+        working-directory: bindings/go
+        run: go test ./...
+
+  python-bindings:
+    name: Python bindings
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: bindings/python
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build PyO3 extension
+        run: cargo build --manifest-path bindings/python/Cargo.toml --locked
