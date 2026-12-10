@@ -885,9 +885,13 @@ impl<K: WireCodec + Ord, V: WireCodec> WireCodec for BTreeMap<K, V> {
         for _ in 0..count {
             let key = K::decode(decoder)?;
             let value = V::decode(decoder)?;
-            if result.insert(key, value).is_some() {
+            // Keys must be strictly ascending on the wire; this also rejects duplicates.
+            if let Some((last, _)) = result.last_key_value()
+                && key <= *last
+            {
                 return Err(WireError::MalformedConstructor);
             }
+            result.insert(key, value);
         }
         Ok(result)
     }
@@ -1244,6 +1248,24 @@ mod tests {
             BTreeMap::<u8, u8>::decode(&mut decoder),
             Err(WireError::MalformedConstructor)
         );
+    }
+
+    #[test]
+    fn map_rejects_unsorted_keys_and_accepts_sorted() {
+        // count=2, pairs (3→4) then (1→2): keys are not ascending.
+        let unsorted = [2, 3, 4, 1, 2];
+        let mut decoder = Decoder::new(&unsorted, LIMIT).unwrap();
+        assert_eq!(
+            BTreeMap::<u8, u8>::decode(&mut decoder),
+            Err(WireError::MalformedConstructor)
+        );
+
+        // Same pairs in ascending order decode correctly.
+        let sorted = [2, 1, 2, 3, 4];
+        let mut decoder = Decoder::new(&sorted, LIMIT).unwrap();
+        let map = BTreeMap::<u8, u8>::decode(&mut decoder).unwrap();
+        assert_eq!(map.get(&1), Some(&2));
+        assert_eq!(map.get(&3), Some(&4));
     }
 
     #[test]

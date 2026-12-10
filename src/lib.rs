@@ -86,7 +86,9 @@ pub use constructor::{
     ConstructorDecoder, ConstructorEncoder, cid_bytes, constructor_cid, constructor_cid_bytes,
 };
 pub use error::ParseError;
-pub use fingerprint::{canonical_form, constructor_cid as struct_constructor_cid, variant_cid};
+pub use fingerprint::{
+    canonical_form_with_schema, constructor_cid_with_schema, variant_cid_with_schema,
+};
 pub use layer::{LayerSupport, LayerVersionNotSupported};
 pub use limits::{
     DecodeLimits, MAX_BYTES_FIELD_SIZE, MAX_COLLECTION_ITEMS, MAX_NESTING_DEPTH, MAX_PACKET_SIZE,
@@ -243,8 +245,11 @@ mod tests {
         };
         assert_eq!(item.cid, None);
         assert_eq!(item.fields[1].guard.as_deref(), Some("flags.ready"));
-        assert_eq!(canonical_form(item), "Message|flags:F|[ready]value:u64");
-        assert_eq!(struct_constructor_cid(item).len(), 16);
+        assert_eq!(
+            canonical_form_with_schema(item, &schema),
+            "Message|flags:F|[ready]value:u64"
+        );
+        assert_eq!(constructor_cid_with_schema(item, &schema).len(), 16);
     }
 
     #[test]
@@ -392,7 +397,7 @@ mod tests {
             panic!("expected struct");
         };
         assert_eq!(
-            canonical_form(profile),
+            canonical_form_with_schema(profile, &schema),
             "Profile|bio:Optional<String>|values:Vec<Optional<u64>>"
         );
     }

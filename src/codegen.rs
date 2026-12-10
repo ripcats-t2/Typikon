@@ -1299,7 +1299,7 @@ fn cid_literal(cid: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::fingerprint::constructor_cid;
+    use crate::fingerprint::constructor_cid_with_schema;
     use crate::parse_schema;
 
     #[test]
@@ -1311,7 +1311,7 @@ mod tests {
         };
         assert!(generated.contains(&format!(
             "pub const MESSAGE_CID: &str = \"{}\";",
-            constructor_cid(item)
+            constructor_cid_with_schema(item, &schema)
         )));
         assert!(generated.contains("pub flags: F,"));
         assert!(generated.contains("pub value: Option<u64>,"));

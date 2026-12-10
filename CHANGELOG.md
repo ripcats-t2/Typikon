@@ -2,6 +2,15 @@
 
 All notable changes to Typikon since its initial public beta are documented here.
 
+## 0.4.1 — 2026-12-10
+
+### Fixed
+- **Map decoding (`src/wire.rs`)**: the owned `BTreeMap` decoder accepted keys that were not in strictly ascending order. Only duplicates were rejected. Unsorted keys now return `MalformedConstructor`, matching the borrowed map iterator. Added `map_rejects_unsorted_keys_and_accepts_sorted`.
+- **Constructor ID (`src/fingerprint.rs`)**: removed the schema-less `canonical_form`, `constructor_cid` and `variant_cid` functions. They did not expand type aliases, so the same wire layout could produce a different C-ID depending on the alias name. Generation and validation already used the schema-aware versions, so generated C-IDs are unchanged. Added tests that alias expansion does not affect the C-ID.
+
+### Breaking Changes (API)
+- `typikon::canonical_form`, `typikon::struct_constructor_cid` and `typikon::variant_cid` are replaced by `canonical_form_with_schema`, `constructor_cid_with_schema` and `variant_cid_with_schema`. These take the `Schema` as a second argument.
+
 ## 0.4.0 — 2026-08-27
 
 ### Added
