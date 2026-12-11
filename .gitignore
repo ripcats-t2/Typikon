@@ -8,3 +8,4 @@ target
 **/node_modules/
 **/dist/
 .runtime/
+**/dist-test/

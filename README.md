@@ -2,18 +2,18 @@
 
 ![Typikon Protocol](assets/cover.png)
 
-[![Версия](https://img.shields.io/badge/%D0%92%D0%B5%D1%80%D1%81%D0%B8%D1%8F-Beta-5865F2?style=for-the-badge&logo=github&logoColor=white)](#что-реально-проверено)
-[![Тесты](https://img.shields.io/badge/%D0%A2%D0%B5%D1%81%D1%82%D1%8B-97%20пройденных-3FB950?style=for-the-badge&logo=githubactions&logoColor=white)](#что-реально-проверено)
+[![Версия](https://img.shields.io/badge/%D0%92%D0%B5%D1%80%D1%81%D0%B8%D1%8F-0.4.2%20Beta-5865F2?style=for-the-badge&logo=github&logoColor=white)](#что-реально-проверено)
+[![Тесты](https://img.shields.io/badge/%D0%A2%D0%B5%D1%81%D1%82%D1%8B-101%20Rust%20%2B%2012%20TS-3FB950?style=for-the-badge&logo=githubactions&logoColor=white)](#что-реально-проверено)
 [![Evgeny Gerber](https://img.shields.io/badge/Evgeny%20Gerber-2AABEE?style=for-the-badge&logo=telegram&logoColor=white)](https://ripcats.t.me)
 [![English](https://img.shields.io/badge/English-2D333B?style=for-the-badge&logo=libretranslate&logoColor=white)](README.en.md)
 
 **Typikon — язык схем и компилятор для типизированного бинарного wire-протокола.**
 
-Опишите контракт в человекочитаемой схеме `.typ` — Typikon проверит её семантику и выпустит schema-specific Rust wire core, публичную схему с вычисленными **Constructor ID (C-ID)** и официальные кроссплатформенные адаптеры для Python, Go и TypeScript.
+Опишите контракт в человекочитаемой схеме `.typ` — Typikon проверит её семантику и выпустит эталонный schema-specific Rust wire core, публичную схему с вычисленными **Constructor ID (C-ID)** и официальные адаптеры для Python, Go и TypeScript.
 
-Rust core поддерживает zero-copy borrowed views для строк, bytes и lazy-коллекций; Go и TypeScript генерируют packet-backed lazy collection APIs и owner-preserving typed packet wrappers, а Python сохраняет owner-backed packet `memoryview` в пределах возможностей своего runtime.
+Rust core поддерживает zero-copy borrowed views для строк, байтов и lazy-коллекций; Go и TypeScript генерируют собственные нативные wire-кодеки с packet-backed lazy-коллекциями и owner-preserving обёртками, а Python кодирует и декодирует через эталонный Rust wire core (PyO3 + `pythonize`) с owner-backed `memoryview`.
 
-> **Beta-версия.** Проект уже собирается, тестируется и генерирует рабочие артефакты, но формат протокола и правила вычисления C-ID ещё могут измениться.
+> **Beta-версия (0.4.2).** Проект собирается, тестируется в CI и генерирует рабочие артефакты, но формат протокола и правила вычисления C-ID ещё могут измениться.
 
 ## Зачем нужен Typikon
 
@@ -24,11 +24,11 @@ schema.typ
     │
     ├── parser + semantic validation
     ├── canonical form + BLAKE3 C-ID
-    ├── generated Rust wire core
+    ├── generated Rust wire core (reference)
     └── generated Python / Go / TypeScript adapters
 ~~~
 
-На wire остаются бинарные данные. JSON не участвует в typed Go и TypeScript codec paths и не является форматом Typikon; Python binding также передаёт значения через PyO3/pythonize без JSON-сериализации.
+На wire остаются бинарные данные. JSON не участвует в typed Go и TypeScript codec paths и не является форматом Typikon; Python binding также передаёт значения через PyO3/`pythonize` без JSON-сериализации.
 
 Typikon задуман как кроссплатформенный протокол. На текущем этапе проект официально предоставляет адаптеры для **Python**, **Go** и **TypeScript**; в дальнейшем список реализаций может расширяться сообществом и новыми официальными bindings.
 
@@ -39,10 +39,11 @@ Typikon задуман как кроссплатформенный проток�
 | Декларативные `.typ`-схемы | Один источник истины для типов и wire-контракта |
 | `struct` и data-bearing `enum` | Конструкторы с проверяемыми C-ID |
 | Flags и `#[guard(...)]` | Условные поля без неявной nullable-семантики |
+| `Optional<T>` и ограничения | Локальная optional-семантика, `bytes[N]` и `#[exact_len(N)]` |
 | VarInt, коллекции и Map | Компактное и детерминированное кодирование |
 | Layer negotiation | Явная проверка совместимости схем |
-| Rust code generation | Единая реализация encode/decode |
-| Языковые адаптеры | Python через PyO3, Go native wire codec + cgo validation, TypeScript typed wire codec + Node-API validation |
+| Rust code generation | Эталонный wire-кодек с zero-copy borrowed views |
+| Языковые адаптеры | Python (PyO3 поверх Rust core), Go (нативный Go wire-кодек + cgo-валидация), TypeScript (нативный TS wire-кодек + Node-API addon) |
 | Строгая валидация и лимиты | Предсказуемое поведение на повреждённом вводе |
 
 ## Быстрый старт
@@ -56,34 +57,48 @@ cargo run -- --version
 cargo run -- generate --help
 
 cargo run -- generate all examples/messenger.typ \
-  --out-dir /tmp/typikon-messenger \
+  --out-dir ./generated/messenger \
   --target python,golang,typescript
 
 # только backend-файлы
 cargo run -- generate backend examples/messenger.typ \
-  --out-dir /tmp/typikon-backend \
+  --out-dir ./generated/backend \
   --target python,golang,typescript
 
 # только public.typ
 cargo run -- generate public examples/messenger.typ \
-  --out-dir /tmp/typikon-public
+  --out-dir ./generated/public
 
 # public.typ можно повторно скомпилировать
 cargo run -- generate all examples/messenger-10.public.typ \
-  --out-dir /tmp/typikon-from-public
+  --out-dir ./generated/from-public
 
 # компактный public.typ при необходимости
 cargo run -- generate public examples/messenger.typ \
-  --out-dir /tmp/typikon-public-compact \
+  --out-dir ./generated/public-compact \
   --public-format compact
 ~~~
 
-Проверки репозитория:
+Проверки репозитория (совпадают с `.github/workflows/checks.yml`):
 
 ~~~bash
+# Rust
 cargo fmt --check
-cargo test
 cargo clippy --all-targets --all-features -- -D warnings
+cargo test --locked
+
+# TypeScript
+(cd bindings/typescript && npm ci && npm test && npm run build)
+
+# Go
+cargo build --lib
+cargo build --manifest-path bindings/go/native/Cargo.toml
+(cd bindings/go && go test ./...)
+
+# Python (сборка PyO3-расширения)
+cargo build --manifest-path bindings/python/Cargo.toml --locked
+
+# Fuzz target (локальная проверка компиляции)
 cargo check --manifest-path fuzz/Cargo.toml
 ~~~
 
@@ -117,7 +132,7 @@ enum Message {
 
 ### Синтаксис и типы
 
-Файл начинается с обязательного Layer, после которого идут объявления flags, структур и enum:
+Файл начинается с обязательного Layer, после которого идут объявления type alias, flags, структур, enum и опционального блока `functions`:
 
 Значение `#[version(...)]` хранится как `u16` и поддерживает диапазон от `0` до `65 535` включительно.
 
@@ -155,8 +170,9 @@ struct Attachment {
 | Знаковые числа | `i8`, `i16`, `i32`, `i64`, `i128` |
 | Числа с плавающей точкой | `f32`, `f64` |
 | Текст и байты | `String`, `Vec<u8>`, `bytes[N]` |
+| Опциональность и пустой payload | `Optional<T>`, `Empty` (для RPC-функций) |
 | Коллекции | `Vec<T>`, `Map<K, V>` |
-| Пользовательские типы | имена `struct`, `enum` и flags |
+| Пользовательские типы | имена `struct`, `enum`, flags и `type`-алиасов |
 
 Фиксированные байты и ограничения длины задаются явно: `bytes[N]` кодируется как `[u8; N]` без length-prefix, а `Vec<u8> #[exact_len(N)]` проверяется при encode/decode. Для повторного использования можно объявить алиас: `type ConnectionId = bytes[16];`.
 
@@ -207,7 +223,7 @@ struct User {
 3. бит `1` — поле кодируется сразу после предыдущего поля;
 4. бит `0` — поле полностью пропускается и не занимает ни одного байта.
 
-Поэтому flags-поле обязано физически идти раньше всех полей, которые от него зависят. В Rust API guarded-поля представлены как `Option<T>`: `Some(value)` при установленном бите и `None` при сброшенном. Flags сами по себе не являются constructor’ами и не получают Constructor ID.
+Поэтому flags-поле обязано физически идти раньше всех полей, которые от него зависят. В Rust API guarded-поля представлены как `Option<T>`: `Some(value)` при установленном бите и `None` при сброшенном. Flags сами по себе не являются constructor'ами и не получают Constructor ID.
 
 При encode наличие guarded-поля — источник истины: генераторы Rust, Go, TypeScript и Python автоматически выставляют связанный бит для непустого значения и сбрасывают его для отсутствующего. Вручную синхронизировать `flags` не требуется; при decode wire-бит по-прежнему определяет, читать ли поле.
 
@@ -284,7 +300,8 @@ functions {
 
 ```rust
 let api = methods::Api::new(&client);
-let status = api.health.check(&HealthCheckRequest { /* fields */ }).await?;
+let status = api.health.check(&Empty).await?;
+let doc = api.document.get(&GetDocumentRequest { id: 1 }).await?;
 ```
 
 ### Struct, enum и unit enum
@@ -322,7 +339,7 @@ Trailing comma разрешена. Имена типов, полей и вари
 
 - числа кодируются fixed-width в little-endian;
 - строки и коллекции используют VarInt для длины или count;
-- `Map<K, V>` принимает primitive-ключи, сортирует пары и отклоняет duplicate keys;
+- `Map<K, V>` принимает primitive-ключи, сортирует пары и отклоняет несортированные и дублирующиеся ключи;
 - лимит пакета runtime — 4 MiB, максимальная глубина типов — 100;
 - trailing bytes, malformed и truncated values отклоняются.
 
@@ -331,11 +348,11 @@ Trailing comma разрешена. Имена типов, полей и вари
 Constructor — это конкретный тип сообщения, который умеет кодироваться и декодироваться. Каждый `struct` и каждый data-bearing `enum` получает Constructor ID автоматически:
 
 ~~~text
-AST constructor → canonical form → BLAKE3
+AST constructor → canonical form (с раскрытием type alias) → BLAKE3
               → первые 16 hex-символов → 8 raw bytes на wire
 ~~~
 
-Canonical form учитывает имя constructor’а, порядок полей, типы и guard-условия. Форматирование и комментарии не влияют на C-ID; Layer в него не входит, чтобы identity constructor’а оставалась общей между независимыми Layer. C-ID сейчас занимает 64 бита: для beta и локальной схемы этого достаточно, но публичный глобальный registry при росте экосистемы потребует namespace или расширенного формата.
+Canonical form учитывает имя constructor'а, порядок полей, раскрытые типы и guard-условия. Форматирование, комментарии и имена type alias (если итоговый wire-тип и ограничения не меняются) не влияют на C-ID; Layer в него не входит, чтобы identity constructor'а оставалась общей между независимыми Layer. C-ID сейчас занимает 64 бита: для beta и локальной схемы этого достаточно, но публичный глобальный registry при росте экосистемы потребует namespace или расширенного формата.
 
 ~~~text
 [8 raw C-ID bytes][encoded fields]
@@ -350,27 +367,27 @@ Canonical form учитывает имя constructor’а, порядок пол
 CLI создаёт:
 
 ~~~text
-messenger-10.rs              Rust wire core
-messenger-10.public.typ      public schema with C-IDs
-python.messenger-10.rs       Python native bridge
-messenger_10.py              Python facade
-golang.messenger-10.rs       Go native bridge
-messenger-10.go / .h         Go API и C header
-typescript.messenger-10.rs  TypeScript native bridge
-messenger-10.ts              TypeScript facade
+messenger-10.rs              эталонный Rust wire core
+messenger-10.public.typ      public schema с C-ID
+python.messenger-10.rs       PyO3-мост к Rust wire core
+messenger_10.py              Python-фасад поверх typikon_python
+golang.messenger-10.rs       Rust cgo-мост для borrowed-валидации
+messenger-10.go / .h         нативный Go wire-кодек и C header
+typescript.messenger-10.rs   Rust Node-API addon для валидации
+messenger-10.ts              нативный TypeScript wire-кодек
 ~~~
 
 `fixtures/` содержит небольшие regression-схемы, а не готовые приложения.
 
 ## Runtime и bindings
 
-Единственная schema-specific реализация binary encode/decode находится в generated Rust core. Общий runtime — в [`src/wire.rs`](src/wire.rs), [`src/codec.rs`](src/codec.rs), [`src/constructor.rs`](src/constructor.rs) и связанных модулях.
+Эталонная schema-specific реализация binary encode/decode и zero-copy borrowed views генерируется в Rust (`{name}-{layer}.rs`), а общий Rust runtime находится в [`src/wire.rs`](src/wire.rs), [`src/codec.rs`](src/codec.rs), [`src/constructor.rs`](src/constructor.rs) и связанных модулях. Языковые адаптеры устроены по-разному с учётом моделей памяти их runtime:
 
-- **Python** — устанавливаемый PyO3-пакет (`python -m pip install -e bindings/python`) и прямое преобразование dict/list/scalar через `pythonize`; packet ownership доступен через `BorrowedPacket`.
-- **Go** — schema-specific native Go wire codec; cgo остаётся для ABI и borrowed validation.
-- **TypeScript** — typed direct wire codec и Node-API native validation addon.
+- **Python** — единственный адаптер, который кодирует и декодирует напрямую через эталонный Rust wire core: `python.{name}-{layer}.rs` компилируется в PyO3-расширение (`python -m pip install -e bindings/python`, схема задаётся через `TYPIKON_SCHEMA`), значения конвертируются через `pythonize` без JSON, а `BorrowedPacket` хранит owner-backed `memoryview`. Typed borrowed views для Python `str`/`list`/`dict` намеренно не обещаются, так как их lifetime контролируется Python object model.
+- **Go** — генерирует самостоятельный нативный Go wire-кодек (`{name}-{layer}.go`) с borrowed и lazy views (`Borrow<Type>Lazy`); cgo-мост (`golang.{name}-{layer}.rs` + `.h`) используется только для ABI negotiation и borrowed-валидации (`Validate<Type>`).
+- **TypeScript** — генерирует самостоятельный типизированный TypeScript wire-кодек (`{name}-{layer}.ts`) с borrowed views (`BorrowedPacket`) и packet-backed lazy-коллекциями (`LazyCollection`); нативный Node-API addon (`typescript.{name}-{layer}.rs`) используется для ABI negotiation и нативной валидации/заимствования (`encodeBinary`/`decodeBinary`/`validateBinary`/`borrowBinary`, `borrowTyped`).
 
-Все адаптеры используют один wire contract. Go codec генерируется как прямой native Go encoder/decoder с borrowed и lazy views, TypeScript — как typed wire codec с lazy views, `BorrowedPacket` и native Node-API `borrowBinary`/`borrowTyped`, Python — через прямую PyO3-конверсию и owner-backed packet `memoryview`. Python typed `str/list/dict` borrowed views намеренно не обещаются: их lifetime и ownership контролируются Python object model.
+Все реализации используют один бинарный wire-контракт и сверяются на общих golden-векторах.
 
 ## Layer и совместимость
 
@@ -392,23 +409,33 @@ Typikon — собственная schema-driven реализация бинар
 
 ## Что реально проверено
 
-Rust suite включает **97 тестов: 91 unit и 6 integration** — parser и semantic validation, code generation, CLI, Layer/C-ID, wire round-trips, fixed byte arrays и exact-length checks, alias constraints, comments, functions, limits, malformed input, maps, VarInt, optional markers, borrowed views, language-view generation, vectored writes, randomized inputs и round-trip сравнение с FlatBuffers.
+CI (`.github/workflows/checks.yml`) автоматически проверяет:
 
-Дополнительно проверяются Python/Go/TypeScript bindings, owner/aliasing, lazy iteration, duplicate/unsorted maps, cross-language round-trip и semantic parity с FlatBuffers (`cargo test --test flatbuffers_comparison`, `(cd bindings/typescript && npm test)`, `go test ./bindings/go`, `./tests/cross_language_roundtrip.sh`, `./tests/generated_go_views.sh`). Benchmarks: `cargo bench --bench wire` и `cargo bench --bench compare`; они измеряют wire size, encode/decode, borrowed views и allocations, но не являются сетевым benchmark. Длительная проверка запускается отдельно: `TYPIKON_STRESS_SECONDS=172800 ./tests/long_validation.sh`.
+- **Rust** — `cargo fmt --check`, `cargo clippy --all-targets --all-features -- -D warnings` и **101 тест: 95 unit и 6 integration** (`4` в `tests/artifacts_and_cli.rs` и `2` в `tests/flatbuffers_comparison.rs`) через `cargo test --locked`. Покрыты парсер, семантическая валидация, кодогенерация, CLI, Layer/C-ID (включая раскрытие alias), wire round-trip, фиксированные массивы байтов и `#[exact_len]`, комментарии, `functions`, лимиты, повреждённый ввод, строгая сортировка и уникальность ключей `Map`, VarInt, `Optional<T>`, borrowed views, vectored writes, randomized inputs и сравнение с FlatBuffers.
+- **TypeScript** — `npm ci && npm test && npm run build` в `bindings/typescript`: typecheck (`tsc --noEmit`), **12 unit и wire-тестов** (`node:test`) для фасада `src/index.ts` и сгенерированного кодека `messenger-10.ts` (golden wire vector, 64-bit `bigint`, авто-вычисление guard-битов, zero-copy aliasing в borrowed/lazy views, вложенные `Message`/`Update`, отклонение truncated/trailing/bad C-ID и несортированных/дублирующихся ключей `Map`), а также сборка `dist/`.
+- **Go** — сборка `libtypikon` и `bindings/go/native` + `go test ./...` в `bindings/go`.
+- **Python** — сборка PyO3-расширения через `cargo build --manifest-path bindings/python/Cargo.toml --locked`.
 
-Для сравнения runtime-языков на одном messenger payload используется `TYPIKON_BENCH_ITERATIONS=10000 ./tests/language_benchmark.sh`; Rust baseline берётся из `cargo bench --bench compare`, Go дополнительно показывает `allocs/op`, а Python/TypeScript — wall-clock `ns/op`.
+Дополнительные локальные проверки и бенчмарки:
+
+- кросс-языковой round-trip и проверка сгенерированных Go views: `./tests/cross_language_roundtrip.sh`, `./tests/generated_go_views.sh`;
+- компиляция fuzz-цели: `cargo check --manifest-path fuzz/Cargo.toml`;
+- микробенчмарки wire и сравнение с FlatBuffers (не сетевые): `cargo bench --bench wire`, `cargo bench --bench compare`;
+- сравнение runtime-языков на одном messenger payload: `TYPIKON_BENCH_ITERATIONS=10000 ./tests/language_benchmark.sh`;
+- длительный стресс-тест: `TYPIKON_STRESS_SECONDS=172800 ./tests/long_validation.sh`.
 
 ## Структура
 
 ~~~text
+.github/workflows/    CI-проверки (Rust, TypeScript, Go, Python)
 src/                  parser, validator, runtime, compiler, codegen
 examples/             messenger schema и public artifact
 fixtures/             regression-схемы
-bindings/python/      PyO3 binding
-bindings/go/          cgo binding и native crate
-bindings/typescript/  Node-API binding и TS facade
-tests/                CLI, artifact и cross-language checks
-CHANGELOG.md           история изменений с initial beta
+bindings/python/      PyO3 binding (Rust wire core для Python)
+bindings/go/          нативный Go-кодек, cgo binding и native crate
+bindings/typescript/  TS-фасад, тесты (node:test) и Node-API native crate
+tests/                CLI, artifact, FlatBuffers и cross-language проверки
+CHANGELOG.md          история изменений с initial beta
 ~~~
 
 История изменений и текущие ограничения beta ведутся в [`CHANGELOG.md`](CHANGELOG.md).

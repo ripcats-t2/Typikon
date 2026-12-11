@@ -1123,27 +1123,10 @@ fn go_decode_go_type(ty: &Type, lhs: &str, schema: &Schema, out: &mut String, gu
 
 pub fn generate_typescript_binding(schema: &Schema) -> String {
     let mut output = String::from(
-        "export interface TypikonNative { encodeBinary(layer: number, typeName: string, input: Uint8Array): Uint8Array; decodeBinary(layer: number, typeName: string, input: Uint8Array): Uint8Array; validateBinary(layer: number, typeName: string, input: Uint8Array): void; }\n\nclass WireEncoder { private b: number[] = []; raw(v: Uint8Array): void { for (const x of v) this.b.push(x); } u8(v: number): void { this.b.push(v & 255); } u16(v: number): void { this.u8(v); this.u8(v >>> 8); } u32(v: number): void { this.u8(v); this.u8(v >>> 8); this.u8(v >>> 16); this.u8(v >>> 24); } u64(v: bigint): void { let n = BigInt.asUintN(64, v); for (let i = 0n; i < 8n; i++) { this.u8(Number(n & 255n)); n >>= 8n; } } i8(v: number): void { this.u8(v); } i16(v: number): void { this.u16(v); } i32(v: number): void { this.u32(v); } i64(v: bigint): void { this.u64(v); } f32(v: number): void { const x = new DataView(new ArrayBuffer(4)); x.setFloat32(0, v, true); this.u32(x.getUint32(0, true)); } f64(v: number): void { const x = new DataView(new ArrayBuffer(8)); x.setFloat64(0, v, true); this.u64(x.getBigUint64(0, true)); } bool(v: boolean): void { this.u8(v ? 1 : 0); } varint(v: number): void { let n = BigInt(v); while (n >= 128n) { this.u8(Number(n & 127n) | 128); n >>= 7n; } this.u8(Number(n)); } bytes(v: Uint8Array): void { this.varint(v.length); this.raw(v); } string(v: string): void { this.bytes(new TextEncoder().encode(v)); } finish(): Uint8Array { if (this.b.length > 4 * 1024 * 1024) throw new Error('packet exceeds limit'); return Uint8Array.from(this.b); } }\nclass WireDecoder { private p = 0; constructor(private readonly b: Uint8Array) {} take(n: number): Uint8Array { if (n < 0 || this.p > this.b.length - n) throw new Error('truncated wire'); const v = this.b.subarray(this.p, this.p + n); this.p += n; return v; } u8(): number { return this.take(1)[0]; } u16(): number { return this.u8() | (this.u8() << 8); } u32(): number { return (this.u8() | (this.u8() << 8) | (this.u8() << 16) | (this.u8() << 24)) >>> 0; } u64(): bigint { let n = 0n; for (let i = 0n; i < 8n; i++) n |= BigInt(this.u8()) << (8n * i); return n; } i8(): number { return (this.u8() << 24) >> 24; } i16(): number { const n = this.u16(); return (n << 16) >> 16; } i32(): number { return this.u32() | 0; } i64(): bigint { return BigInt.asIntN(64, this.u64()); } f32(): number { const x = new DataView(this.take(4).slice().buffer); return x.getFloat32(0, true); } f64(): number { const x = new DataView(this.take(8).slice().buffer); return x.getFloat64(0, true); } bool(): boolean { return this.u8() !== 0; } varint(): number { let n = 0n; for (let i = 0n; i < 10n; i++) { const b = this.u8(); n |= BigInt(b & 127) << (7n * i); if (b < 128) return Number(n); } throw new Error('varint overflow'); } bytes(): Uint8Array { const n = this.varint(); return this.take(n); } string(): string { return new TextDecoder().decode(this.bytes()); } done(): void { if (this.p !== this.b.length) throw new Error('trailing bytes'); } }\nconst cid = (d: WireDecoder, want: Uint8Array): void => { const got = d.take(8); for (let i = 0; i < 8; i++) if (got[i] !== want[i]) throw new Error('invalid constructor ID'); };\nconst hex = (s: string): Uint8Array => Uint8Array.from(s.match(/.{2}/g)!.map(x => parseInt(x, 16)));\n\n",
+        "export interface TypikonNative { encodeBinary(layer: number, typeName: string, input: Uint8Array): Uint8Array; decodeBinary(layer: number, typeName: string, input: Uint8Array): Uint8Array; validateBinary(layer: number, typeName: string, input: Uint8Array): void; borrowBinary(layer: number, typeName: string, input: Uint8Array): Uint8Array; }\n\nconst __textEncoder = new TextEncoder();\nconst __textDecoder = new TextDecoder('utf-8', { fatal: true });\nconst __scratch = new ArrayBuffer(8);\nconst __scratchView = new DataView(__scratch);\nconst __scratchBytes = new Uint8Array(__scratch);\n\nexport class WireEncoder { private b = new Uint8Array(256); private p = 0; reset(): void { this.p = 0; } private grow(extra: number): void { const need = this.p + extra; if (need > 4 * 1024 * 1024) throw new Error('packet exceeds limit'); if (need <= this.b.length) return; let cap = this.b.length * 2; while (cap < need) cap *= 2; if (cap > 4 * 1024 * 1024) cap = 4 * 1024 * 1024; const next = new Uint8Array(cap); next.set(this.b.subarray(0, this.p)); this.b = next; } raw(v: Uint8Array): void { this.grow(v.length); this.b.set(v, this.p); this.p += v.length; } u8(v: number): void { this.grow(1); this.b[this.p++] = v & 255; } u16(v: number): void { this.grow(2); this.b[this.p++] = v & 255; this.b[this.p++] = (v >>> 8) & 255; } u32(v: number): void { this.grow(4); this.b[this.p++] = v & 255; this.b[this.p++] = (v >>> 8) & 255; this.b[this.p++] = (v >>> 16) & 255; this.b[this.p++] = (v >>> 24) & 255; } u64(v: bigint | number): void { const n = BigInt.asUintN(64, BigInt(v)); this.u32(Number(n & 0xffffffffn)); this.u32(Number(n >> 32n)); } i8(v: number): void { this.u8(v); } i16(v: number): void { this.u16(v); } i32(v: number): void { this.u32(v); } i64(v: bigint | number): void { this.u64(v); } f32(v: number): void { this.grow(4); __scratchView.setFloat32(0, v, true); this.b.set(__scratchBytes.subarray(0, 4), this.p); this.p += 4; } f64(v: number): void { this.grow(8); __scratchView.setFloat64(0, v, true); this.b.set(__scratchBytes, this.p); this.p += 8; } bool(v: boolean): void { this.u8(v ? 1 : 0); } varint(v: number): void { let n = v >>> 0; this.grow(5); while (n >= 128) { this.b[this.p++] = (n & 127) | 128; n >>>= 7; } this.b[this.p++] = n; } bytes(v: Uint8Array): void { this.varint(v.length); this.raw(v); } string(v: string): void { const len = v.length; if (len < 128) { this.grow(1 + len); const start = this.p; this.b[start] = len; let p = start + 1; let ascii = true; for (let i = 0; i < len; i++) { const c = v.charCodeAt(i); if (c >= 128) { ascii = false; break; } this.b[p++] = c; } if (ascii) { this.p = p; return; } } const encoded = __textEncoder.encode(v); this.varint(encoded.length); this.raw(encoded); } finish(): Uint8Array { return this.b.subarray(0, this.p); } finishCopy(): Uint8Array { return this.b.slice(0, this.p); } }\nexport class WireDecoder { private p = 0; constructor(private readonly b: Uint8Array, p = 0) { this.p = p; } position(): number { return this.p; } take(n: number): Uint8Array { if (n < 0 || this.p > this.b.length - n) throw new Error('truncated wire'); const v = this.b.subarray(this.p, this.p + n); this.p += n; return v; } skipBytes(): void { const n = this.varint(); if (n < 0 || this.p > this.b.length - n) throw new Error('truncated wire'); this.p += n; } u8(): number { if (this.p >= this.b.length) throw new Error('truncated wire'); return this.b[this.p++]; } u16(): number { if (this.p + 2 > this.b.length) throw new Error('truncated wire'); const v = this.b[this.p] | (this.b[this.p + 1] << 8); this.p += 2; return v; } u32(): number { if (this.p + 4 > this.b.length) throw new Error('truncated wire'); const v = (this.b[this.p] | (this.b[this.p + 1] << 8) | (this.b[this.p + 2] << 16) | (this.b[this.p + 3] << 24)) >>> 0; this.p += 4; return v; } u64(): bigint { const lo = this.u32(); const hi = this.u32(); return (BigInt(hi) << 32n) | BigInt(lo); } i8(): number { return (this.u8() << 24) >> 24; } i16(): number { const n = this.u16(); return (n << 16) >> 16; } i32(): number { return this.u32() | 0; } i64(): bigint { return BigInt.asIntN(64, this.u64()); } f32(): number { const s = this.take(4); return new DataView(s.buffer, s.byteOffset, 4).getFloat32(0, true); } f64(): number { const s = this.take(8); return new DataView(s.buffer, s.byteOffset, 8).getFloat64(0, true); } bool(): boolean { return this.u8() !== 0; } varint(): number { let n = 0; let shift = 0; for (let i = 0; i < 5; i++) { const b = this.u8(); if (i > 0 && b === 0) throw new Error('non-canonical varint'); if (i === 4 && b > 15) throw new Error('varint overflow'); n |= (b & 127) << shift; if (b < 128) return n >>> 0; shift += 7; } throw new Error('varint overflow'); } bytes(): Uint8Array { const n = this.varint(); return this.take(n); } string(): string { const n = this.varint(); if (n < 0 || this.p > this.b.length - n) throw new Error('truncated wire'); const start = this.p; this.p += n; if (n === 0) return ''; if (n <= 48) { let out = ''; let ascii = true; for (let i = 0; i < n; i++) { const c = this.b[start + i]; if (c >= 128) { ascii = false; break; } out += String.fromCharCode(c); } if (ascii) return out; } return __textDecoder.decode(this.b.subarray(start, start + n)); } seek(position: number): void { if (position < 0 || position > this.b.length) throw new Error('invalid decoder position'); this.p = position; } done(): void { if (this.p !== this.b.length) throw new Error('trailing bytes'); } }\nconst cidEq = (a: Uint8Array, b: Uint8Array): boolean => a[0] === b[0] && a[1] === b[1] && a[2] === b[2] && a[3] === b[3] && a[4] === b[4] && a[5] === b[5] && a[6] === b[6] && a[7] === b[7];\nconst cid = (d: WireDecoder, want: Uint8Array): void => { if (!cidEq(d.take(8), want)) throw new Error('invalid constructor ID'); };\nconst hex = (s: string): Uint8Array => Uint8Array.from(s.match(/.{2}/g)!.map(x => parseInt(x, 16)));\n\n",
     );
-    output = output
-        .replace("class WireDecoder {", "export class WireDecoder {")
-        .replace("constructor(private readonly b: Uint8Array) {} take(n: number): Uint8Array", "constructor(private readonly b: Uint8Array, p = 0) { this.p = p; } position(): number { return this.p; } take(n: number): Uint8Array")
-        .replace("done(): void { if (this.p !== this.b.length)", "seek(position: number): void { if (position < 0 || position > this.b.length) throw new Error('invalid decoder position'); this.p = position; } done(): void { if (this.p !== this.b.length)");
-    output = output
-        .replace(
-            "u64(v: bigint): void { let n = BigInt.asUintN(64, v);",
-            "u64(v: bigint | number): void { let n = BigInt.asUintN(64, BigInt(v));",
-        )
-        .replace(
-            "i64(v: bigint): void { this.u64(v); }",
-            "i64(v: bigint | number): void { this.u64(v); }",
-        );
     output.push_str("export class LazyCollection<T> { constructor(private readonly wire: Uint8Array, private readonly start: number, readonly length: number, private readonly decode: (decoder: WireDecoder) => T) {} at(index: number): T { if (!Number.isInteger(index) || index < 0 || index >= this.length) throw new RangeError('collection index out of range'); const decoder = new WireDecoder(this.wire, this.start); let value!: T; for (let i = 0; i <= index; i++) value = this.decode(decoder); return value; } *[Symbol.iterator](): IterableIterator<T> { const decoder = new WireDecoder(this.wire, this.start); for (let i = 0; i < this.length; i++) yield this.decode(decoder); } }\nexport class BorrowedPacket<T> { constructor(readonly wire: Uint8Array, readonly view: T) {} }\n\n");
     output.push_str("const wireBytesCompare = (a: Uint8Array, b: Uint8Array): number => { for (let i = 0; i < Math.min(a.length, b.length); i++) { if (a[i] < b[i]) return -1; if (a[i] > b[i]) return 1; } return a.length - b.length; };\n\n");
-    output = output.replace(
-        "validateBinary(layer: number, typeName: string, input: Uint8Array): void;",
-        "validateBinary(layer: number, typeName: string, input: Uint8Array): void; borrowBinary(layer: number, typeName: string, input: Uint8Array): Uint8Array;",
-    );
     for item in &schema.items {
         let name = item_name(item);
         if let Item::Struct(item) = item {
@@ -1221,7 +1204,7 @@ fn generate_typescript_typed_item(item: &Item, schema: &Schema, output: &mut Str
                 );
             }
             output.push_str(&format!(
-                "function write_{lower}(e: WireEncoder, value: {name}): void {{{encode}}}\nfunction read_{lower}(d: WireDecoder): {name} {{ return {decode}; }}\nexport function encode{name}(value: {name}): Uint8Array {{ const e = new WireEncoder(); write_{lower}(e, value); return e.finish(); }}\nexport function decode{name}(wire: Uint8Array): {name} {{ const d = new WireDecoder(wire); const value = read_{lower}(d); d.done(); return value; }}\n\n"
+                "function write_{lower}(e: WireEncoder, value: {name}): void {{{encode}}}\nfunction read_{lower}(d: WireDecoder): {name} {{ return {decode}; }}\nexport function encode{name}Into(value: {name}, encoder: WireEncoder): Uint8Array {{ encoder.reset(); write_{lower}(encoder, value); return encoder.finish(); }}\nexport function encode{name}(value: {name}): Uint8Array {{ const e = new WireEncoder(); write_{lower}(e, value); return e.finish(); }}\nexport function decode{name}(wire: Uint8Array): {name} {{ const d = new WireDecoder(wire); const value = read_{lower}(d); d.done(); return value; }}\n\n"
             ));
         }
         Item::Struct(st) => {
@@ -1312,14 +1295,14 @@ fn generate_typescript_typed_item(item: &Item, schema: &Schema, output: &mut Str
                 }
             }
             output.push_str(" return value; }\n");
-            output.push_str(&format!("export function encode{name}(value: {name}): Uint8Array {{ const e = new WireEncoder(); write_{fn_name}(e, value); return e.finish(); }}\nexport function decode{name}(wire: Uint8Array): {name} {{ const d = new WireDecoder(wire); const value = read_{fn_name}(d); d.done(); return value; }}\n\n"));
+            output.push_str(&format!("export function encode{name}Into(value: {name}, encoder: WireEncoder): Uint8Array {{ encoder.reset(); write_{fn_name}(encoder, value); return encoder.finish(); }}\nexport function encode{name}(value: {name}): Uint8Array {{ const e = new WireEncoder(); write_{fn_name}(e, value); return e.finish(); }}\nexport function decode{name}(wire: Uint8Array): {name} {{ const d = new WireDecoder(wire); const value = read_{fn_name}(d); d.done(); return value; }}\n\n"));
             generate_typescript_view_struct(st, schema, output);
         }
         Item::Flags(flags) => {
             let name = &flags.name;
             let method = typescript_wire_method(&flags.underlying);
             let lower = name.to_ascii_lowercase();
-            output.push_str(&format!("function write_{lower}(e: WireEncoder, value: {name}): void {{ e.{method}(value); }}\nfunction read_{lower}(d: WireDecoder): {name} {{ return d.{method}(); }}\nexport function encode{name}(value: {name}): Uint8Array {{ const e = new WireEncoder(); write_{lower}(e, value); return e.finish(); }}\nexport function decode{name}(wire: Uint8Array): {name} {{ const d = new WireDecoder(wire); const value = read_{lower}(d); d.done(); return value; }}\n\n"));
+            output.push_str(&format!("function write_{lower}(e: WireEncoder, value: {name}): void {{ e.{method}(value); }}\nfunction read_{lower}(d: WireDecoder): {name} {{ return d.{method}(); }}\nexport function encode{name}Into(value: {name}, encoder: WireEncoder): Uint8Array {{ encoder.reset(); write_{lower}(encoder, value); return encoder.finish(); }}\nexport function encode{name}(value: {name}): Uint8Array {{ const e = new WireEncoder(); write_{lower}(e, value); return e.finish(); }}\nexport function decode{name}(wire: Uint8Array): {name} {{ const d = new WireDecoder(wire); const value = read_{lower}(d); d.done(); return value; }}\n\n"));
         }
         Item::Enum(en) if en.variants.iter().all(|v| v.fields.is_empty()) => {
             let name = &en.name;
@@ -1349,22 +1332,29 @@ fn generate_typescript_typed_item(item: &Item, schema: &Schema, output: &mut Str
                 ));
             }
             output.push_str(" default: throw new Error('invalid enum'); } }\n");
-            output.push_str(&format!("export function encode{name}(value: {name}): Uint8Array {{ const e = new WireEncoder(); write_{}(e, value); return e.finish(); }}\nexport function decode{name}(wire: Uint8Array): {name} {{ const d = new WireDecoder(wire); const value = read_{}(d); d.done(); return value; }}\n\n", name.to_ascii_lowercase(), name.to_ascii_lowercase()));
+            let lower = name.to_ascii_lowercase();
+            output.push_str(&format!("export function encode{name}Into(value: {name}, encoder: WireEncoder): Uint8Array {{ encoder.reset(); write_{lower}(encoder, value); return encoder.finish(); }}\nexport function encode{name}(value: {name}): Uint8Array {{ const e = new WireEncoder(); write_{lower}(e, value); return e.finish(); }}\nexport function decode{name}(wire: Uint8Array): {name} {{ const d = new WireDecoder(wire); const value = read_{lower}(d); d.done(); return value; }}\n\n"));
         }
         Item::Enum(en) => {
             let name = &en.name;
             let lower = name.to_ascii_lowercase();
-            output.push_str(&format!(
-                "function write_{lower}(e: WireEncoder, value: {name}): void {{"
-            ));
             for variant in &en.variants {
                 let cid = variant
                     .cid
                     .clone()
                     .unwrap_or_else(|| variant_cid_with_schema(en, variant, schema));
                 output.push_str(&format!(
-                    " if (\"{}\" in value) {{ e.raw(hex(\"{}\"));",
-                    variant.name, cid
+                    "const {name}_{}CID = hex(\"{cid}\");\n",
+                    variant.name
+                ));
+            }
+            output.push_str(&format!(
+                "function write_{lower}(e: WireEncoder, value: {name}): void {{"
+            ));
+            for variant in &en.variants {
+                output.push_str(&format!(
+                    " if (\"{}\" in value) {{ e.raw({name}_{}CID);",
+                    variant.name, variant.name
                 ));
                 for field in &variant.fields {
                     let expr = format!("value.{}.{}", variant.name, field.name);
@@ -1383,13 +1373,9 @@ fn generate_typescript_typed_item(item: &Item, schema: &Schema, output: &mut Str
                 "function read_{lower}(d: WireDecoder): {name} {{ const c = d.take(8);"
             ));
             for variant in &en.variants {
-                let cid = variant
-                    .cid
-                    .clone()
-                    .unwrap_or_else(|| variant_cid_with_schema(en, variant, schema));
                 output.push_str(&format!(
-                    " if (c.every((x, i) => x === hex(\"{}\")[i])) {{ return {{ {}: {{",
-                    cid, variant.name
+                    " if (cidEq(c, {name}_{}CID)) {{ return {{ {}: {{",
+                    variant.name, variant.name
                 ));
                 for field in &variant.fields {
                     output.push_str(&format!(" {}: ", field.name));
@@ -1405,7 +1391,7 @@ fn generate_typescript_typed_item(item: &Item, schema: &Schema, output: &mut Str
                 output.push_str(" } }; }");
             }
             output.push_str(" throw new Error('unknown constructor'); }\n");
-            output.push_str(&format!("export function encode{name}(value: {name}): Uint8Array {{ const e = new WireEncoder(); write_{lower}(e, value); return e.finish(); }}\nexport function decode{name}(wire: Uint8Array): {name} {{ const d = new WireDecoder(wire); const value = read_{lower}(d); d.done(); return value; }}\n\n"));
+            output.push_str(&format!("export function encode{name}Into(value: {name}, encoder: WireEncoder): Uint8Array {{ encoder.reset(); write_{lower}(encoder, value); return encoder.finish(); }}\nexport function encode{name}(value: {name}): Uint8Array {{ const e = new WireEncoder(); write_{lower}(e, value); return e.finish(); }}\nexport function decode{name}(wire: Uint8Array): {name} {{ const d = new WireDecoder(wire); const value = read_{lower}(d); d.done(); return value; }}\n\n"));
             generate_typescript_view_enum(en, schema, output);
         }
     }
@@ -1835,12 +1821,20 @@ fn generate_typescript_lazy_view_struct(
                 .replace("(d)", "(itemDecoder)")
                 .replace("(d, wire)", "(itemDecoder, wire)");
             let scan_expression = item_expression.replace("itemDecoder.", "d.");
+            let scan_expression = if scan_expression == "d.bytes()" {
+                "d.skipBytes()".to_owned()
+            } else {
+                scan_expression
+            };
             let field_id = field.name.replace('_', "");
             let scan = if let Type::Map(key, value) = &field.ty {
                 let mut key_expr = String::new();
                 typescript_decode_lazy_expression(key, schema, &mut key_expr);
                 let mut value_expr = String::new();
                 typescript_decode_lazy_expression(value, schema, &mut value_expr);
+                if value_expr == "d.bytes()" {
+                    value_expr = "d.skipBytes()".to_owned();
+                }
                 let key_compare = if matches!(key.as_ref(), Type::Primitive(name) if name == "String")
                     || is_bytes_type(key)
                 {
@@ -1913,13 +1907,9 @@ fn generate_typescript_view_enum(item: &crate::Enum, schema: &Schema, output: &m
         .join(" | ");
     output.push_str(&format!("export type {name}View = {variants};\nfunction read_{lower}_view(d: WireDecoder): {name}View {{ const c = d.take(8);"));
     for variant in &item.variants {
-        let cid = variant
-            .cid
-            .clone()
-            .unwrap_or_else(|| variant_cid_with_schema(item, variant, schema));
         output.push_str(&format!(
-            " if (c.every((x, i) => x === hex(\"{}\")[i])) return {{ {}: {{",
-            cid, variant.name
+            " if (cidEq(c, {name}_{}CID)) return {{ {}: {{",
+            variant.name, variant.name
         ));
         for field in &variant.fields {
             output.push_str(&format!(" {}: ", field.name));
@@ -1964,13 +1954,9 @@ fn generate_typescript_lazy_view_enum(item: &crate::Enum, schema: &Schema, outpu
         .join(" | ");
     output.push_str(&format!("export type {name}LazyView = {variants};\nfunction read_{lower}_lazy_view(d: WireDecoder, wire: Uint8Array): {name}LazyView {{ const c = d.take(8);"));
     for variant in &item.variants {
-        let cid = variant
-            .cid
-            .clone()
-            .unwrap_or_else(|| variant_cid_with_schema(item, variant, schema));
         output.push_str(&format!(
-            " if (c.every((x, i) => x === hex(\"{}\")[i])) return {{ {}: {{",
-            cid, variant.name
+            " if (cidEq(c, {name}_{}CID)) return {{ {}: {{",
+            variant.name, variant.name
         ));
         for field in &variant.fields {
             output.push_str(&format!(" {}: ", field.name));

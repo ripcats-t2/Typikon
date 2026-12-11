@@ -92,7 +92,7 @@ fn parse_cid(cid: &str) -> Result<[u8; CID_BYTES], WireError> {
         return Err(WireError::InvalidCId);
     }
     let mut bytes = [0; CID_BYTES];
-    for (index, pair) in cid.as_bytes().chunks_exact(2).enumerate() {
+    for (index, pair) in cid.as_bytes().as_chunks::<2>().0.iter().enumerate() {
         bytes[index] = (hex(pair[0])? << 4) | hex(pair[1])?;
     }
     Ok(bytes)
