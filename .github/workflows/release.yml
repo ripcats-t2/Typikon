@@ -96,7 +96,7 @@ jobs:
             target: x86_64-unknown-linux-gnu
             bin_name: typikon
             asset: typikon-linux
-          - os: macos-14
+          - os: macos-26
             target: aarch64-apple-darwin
             bin_name: typikon
             asset: typikon-macos
