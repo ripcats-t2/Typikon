@@ -5,6 +5,7 @@
 [![Version](https://img.shields.io/badge/Version-0.4.2%20Beta-5865F2?style=for-the-badge&logo=github&logoColor=white)](#what-is-actually-tested)
 [![Tests](https://img.shields.io/badge/Tests-101%20Rust%20%2B%2012%20TS-3FB950?style=for-the-badge&logo=githubactions&logoColor=white)](#what-is-actually-tested)
 [![Evgeny Gerber](https://img.shields.io/badge/Evgeny%20Gerber-2AABEE?style=for-the-badge&logo=telegram&logoColor=white)](https://ripcats.t.me)
+[![Specification](https://img.shields.io/badge/Specification-Wire%20Codec-0969DA?style=for-the-badge&logo=gitbook&logoColor=white)](SPEC.en.md)
 [![Русский](https://img.shields.io/badge/%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-2D333B?style=for-the-badge&logo=libretranslate&logoColor=white)](README.md)
 
 **Typikon is a schema language and compiler for a typed binary wire protocol.**
@@ -14,6 +15,12 @@ Define the contract in a human-readable `.typ` schema — Typikon validates its 
 The Rust core supports zero-copy borrowed views for strings, bytes, and lazy collections; Go and TypeScript generate their own native wire codecs with packet-backed lazy collections and owner-preserving wrappers, while Python encodes and decodes through the reference Rust wire core (PyO3 + `pythonize`) with an owner-backed packet `memoryview`.
 
 > **Beta release (0.4.2).** The project builds, runs CI checks, and generates working artifacts, but the protocol format and C-ID rules may still change.
+
+## Documentation
+
+- **[Wire Codec Specification (`SPEC.en.md`)](SPEC.en.md)** — reference binary format, canonical VarInt, BLAKE3 C-ID derivation, decode limits, `WireError` codes, and golden vector.
+- **[`.typ` Schema Authoring Guide (`SCHEMA_GUIDE.en.md`)](SCHEMA_GUIDE.en.md)** — practical developer guide covering types, flags, `#[guard]`, `functions`, and Layer evolution.
+- **[AI-Agent Schema Guide (`AGENTS_SCHEMA_GUIDE.md`)](AGENTS_SCHEMA_GUIDE.md)** — formal EBNF grammar, strict validator invariants, reference template, and verification loop for LLM coding agents.
 
 ## Why Typikon
 

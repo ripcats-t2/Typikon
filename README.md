@@ -5,6 +5,7 @@
 [![Версия](https://img.shields.io/badge/%D0%92%D0%B5%D1%80%D1%81%D0%B8%D1%8F-0.4.2%20Beta-5865F2?style=for-the-badge&logo=github&logoColor=white)](#что-реально-проверено)
 [![Тесты](https://img.shields.io/badge/%D0%A2%D0%B5%D1%81%D1%82%D1%8B-101%20Rust%20%2B%2012%20TS-3FB950?style=for-the-badge&logo=githubactions&logoColor=white)](#что-реально-проверено)
 [![Evgeny Gerber](https://img.shields.io/badge/Evgeny%20Gerber-2AABEE?style=for-the-badge&logo=telegram&logoColor=white)](https://ripcats.t.me)
+[![Спецификация](https://img.shields.io/badge/%D0%A1%D0%BF%D0%B5%D1%86%D0%B8%D1%84%D0%B8%D0%BA%D0%B0%D1%86%D0%B8%D1%8F-Wire%20Codec-0969DA?style=for-the-badge&logo=gitbook&logoColor=white)](SPEC.md)
 [![English](https://img.shields.io/badge/English-2D333B?style=for-the-badge&logo=libretranslate&logoColor=white)](README.en.md)
 
 **Typikon — язык схем и компилятор для типизированного бинарного wire-протокола.**
@@ -14,6 +15,12 @@
 Rust core поддерживает zero-copy borrowed views для строк, байтов и lazy-коллекций; Go и TypeScript генерируют собственные нативные wire-кодеки с packet-backed lazy-коллекциями и owner-preserving обёртками, а Python кодирует и декодирует через эталонный Rust wire core (PyO3 + `pythonize`) с owner-backed `memoryview`.
 
 > **Beta-версия (0.4.2).** Проект собирается, тестируется в CI и генерирует рабочие артефакты, но формат протокола и правила вычисления C-ID ещё могут измениться.
+
+## Документация
+
+- **[Спецификация Wire Codec (`SPEC.md`)](SPEC.md)** — эталонный бинарный формат, канонический VarInt, расчёт C-ID (BLAKE3), лимиты декодера, коды `WireError` и golden vector.
+- **[Гайд по написанию схем `.typ` (`SCHEMA_GUIDE.md`)](SCHEMA_GUIDE.md)** — практическое руководство для разработчиков: типы, флаги, `#[guard]`, блок `functions` и правила совместимости Layer.
+- **[Гайд по схемам для AI-агентов (`AGENTS_SCHEMA_GUIDE.md`)](AGENTS_SCHEMA_GUIDE.md)** — формальная EBNF-грамматика, строгие инварианты валидатора, шаблон и цикл проверки для LLM-агентов.
 
 ## Зачем нужен Typikon
 
