@@ -1,4 +1,4 @@
-# Typikon `.typ` Schema Guide for AI Agents (v0.4.2)
+# Typikon `.typ` Schema Guide for AI Agents (v0.4.3)
 
 [![README (RU)](https://img.shields.io/badge/README%20(RU)-5865F2?style=for-the-badge&logo=bookstack&logoColor=white)](README.md)
 [![README (EN)](https://img.shields.io/badge/README%20(EN)-5865F2?style=for-the-badge&logo=bookstack&logoColor=white)](README.en.md)

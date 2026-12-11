@@ -2,7 +2,7 @@
 
 ![Typikon Protocol](assets/cover.png)
 
-[![Version](https://img.shields.io/badge/Version-0.4.2%20Beta-5865F2?style=for-the-badge&logo=github&logoColor=white)](#what-is-actually-tested)
+[![Version](https://img.shields.io/badge/Version-0.4.3%20Beta-5865F2?style=for-the-badge&logo=github&logoColor=white)](#what-is-actually-tested)
 [![Tests](https://img.shields.io/badge/Tests-101%20Rust%20%2B%2012%20TS-3FB950?style=for-the-badge&logo=githubactions&logoColor=white)](#what-is-actually-tested)
 [![Evgeny Gerber](https://img.shields.io/badge/Evgeny%20Gerber-2AABEE?style=for-the-badge&logo=telegram&logoColor=white)](https://ripcats.t.me)
 [![Specification](https://img.shields.io/badge/Specification-Wire%20Codec-0969DA?style=for-the-badge&logo=gitbook&logoColor=white)](SPEC.en.md)
@@ -14,7 +14,7 @@ Define the contract in a human-readable `.typ` schema — Typikon validates its 
 
 The Rust core supports zero-copy borrowed views for strings, bytes, and lazy collections; Go and TypeScript generate their own native wire codecs with packet-backed lazy collections and owner-preserving wrappers, while Python encodes and decodes through the reference Rust wire core (PyO3 + `pythonize`) with an owner-backed packet `memoryview`.
 
-> **Beta release (0.4.2).** The project builds, runs CI checks, and generates working artifacts, but the protocol format and C-ID rules may still change.
+> **Beta release (0.4.3).** The project builds, runs CI checks, and generates working artifacts, but the protocol format and C-ID rules may still change.
 
 ## Documentation
 

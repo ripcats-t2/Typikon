@@ -5,7 +5,7 @@
 [![AI-Agents Guide](https://img.shields.io/badge/AI--Agents%20Guide-8957E5?style=for-the-badge&logo=openai&logoColor=white)](AGENTS_SCHEMA_GUIDE.md)
 [![English](https://img.shields.io/badge/English-2D333B?style=for-the-badge&logo=libretranslate&logoColor=white)](SCHEMA_GUIDE.en.md)
 
-Это практическое руководство для разработчиков: как проектировать, писать, проверять и развивать схемы `.typ` для **Typikon v0.4.2**. Если вам нужны побайтовые детали сериализации и расчёта C-ID, откройте [Спецификацию Wire Codec](SPEC.md); если схему пишет LLM-агент, передайте ему [AGENTS_SCHEMA_GUIDE.md](AGENTS_SCHEMA_GUIDE.md).
+Это практическое руководство для разработчиков: как проектировать, писать, проверять и развивать схемы `.typ` для **Typikon v0.4.3**. Если вам нужны побайтовые детали сериализации и расчёта C-ID, откройте [Спецификацию Wire Codec](SPEC.md); если схему пишет LLM-агент, передайте ему [AGENTS_SCHEMA_GUIDE.md](AGENTS_SCHEMA_GUIDE.md).
 
 ---
 

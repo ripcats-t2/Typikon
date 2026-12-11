@@ -5,7 +5,7 @@
 [![AI-Agents Guide](https://img.shields.io/badge/AI--Agents%20Guide-8957E5?style=for-the-badge&logo=openai&logoColor=white)](AGENTS_SCHEMA_GUIDE.md)
 [![Русский](https://img.shields.io/badge/%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-2D333B?style=for-the-badge&logo=libretranslate&logoColor=white)](SCHEMA_GUIDE.md)
 
-This practical guide explains how to design, write, validate, and evolve `.typ` schemas for **Typikon v0.4.2**. For byte-level encoding rules and C-ID hashing, see the [Wire Codec Specification](SPEC.en.md). If an LLM coding agent is writing schemas for you, hand it [AGENTS_SCHEMA_GUIDE.md](AGENTS_SCHEMA_GUIDE.md).
+This practical guide explains how to design, write, validate, and evolve `.typ` schemas for **Typikon v0.4.3**. For byte-level encoding rules and C-ID hashing, see the [Wire Codec Specification](SPEC.en.md). If an LLM coding agent is writing schemas for you, hand it [AGENTS_SCHEMA_GUIDE.md](AGENTS_SCHEMA_GUIDE.md).
 
 ---
 

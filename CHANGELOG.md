@@ -2,6 +2,13 @@
 
 All notable changes to Typikon since its initial public beta are documented here.
 
+## 0.4.3 — 2026-12-10
+
+### Documentation & Release Automation
+- Added reference **Typikon Wire Codec Specification** in Russian (`SPEC.md`) and English (`SPEC.en.md`) with cross-language badges and top-of-README navigation links.
+- Added `.typ` schema authoring guides for developers (`SCHEMA_GUIDE.md`, `SCHEMA_GUIDE.en.md`) and LLM coding agents (`AGENTS_SCHEMA_GUIDE.md`).
+- Added `.github/workflows/release.yml` to automatically build and publish raw 3-platform CLI binaries (`typikon-linux`, `typikon-macos`, `typikon.exe`) and `SHA256SUMS.txt` on push to `main`/`beta` or PR merge to `main` whenever the `Cargo.toml` version is not yet published as a GitHub Release, with Rust build caching via `Swatinem/rust-cache`.
+
 ## 0.4.2 — 2026-12-10
 
 ### Changed

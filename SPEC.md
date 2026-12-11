@@ -1,11 +1,11 @@
-# Спецификация Typikon Wire Codec (v0.4.2)
+# Спецификация Typikon Wire Codec (v0.4.3)
 
 [![README](https://img.shields.io/badge/README-5865F2?style=for-the-badge&logo=bookstack&logoColor=white)](README.md)
 [![Гайд по схемам](https://img.shields.io/badge/%D0%93%D0%B0%D0%B9%D0%B4%20%D0%BF%D0%BE%20%D1%81%D1%85%D0%B5%D0%BC%D0%B0%D0%BC-3FB950?style=for-the-badge&logo=readthedocs&logoColor=white)](SCHEMA_GUIDE.md)
 [![AI-Agents Guide](https://img.shields.io/badge/AI--Agents%20Guide-8957E5?style=for-the-badge&logo=openai&logoColor=white)](AGENTS_SCHEMA_GUIDE.md)
 [![English](https://img.shields.io/badge/English-2D333B?style=for-the-badge&logo=libretranslate&logoColor=white)](SPEC.en.md)
 
-Настоящий документ описывает эталонный бинарный формат сериализации (**wire format**), правила вычисления **Constructor ID (C-ID)**, лимиты декодирования, требования валидации и модель версионирования **Layer** протокола Typikon версии `0.4.2`.
+Настоящий документ описывает эталонный бинарный формат сериализации (**wire format**), правила вычисления **Constructor ID (C-ID)**, лимиты декодирования, требования валидации и модель версионирования **Layer** протокола Typikon версии `0.4.3`.
 
 Любая реализация кодека (Rust, Go, TypeScript, Python или сторонняя) считается совместимой с Typikon, если она производит и принимает побайтово идентичные пакеты и отклоняет те же классы некорректного ввода, что и эталонный Rust wire core (`src/wire.rs`, `src/codec.rs`, `src/constructor.rs`, `src/fingerprint.rs`, `src/limits.rs`).
 

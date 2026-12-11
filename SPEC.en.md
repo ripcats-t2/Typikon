@@ -1,11 +1,11 @@
-# Typikon Wire Codec Specification (v0.4.2)
+# Typikon Wire Codec Specification (v0.4.3)
 
 [![README](https://img.shields.io/badge/README-5865F2?style=for-the-badge&logo=bookstack&logoColor=white)](README.en.md)
 [![Schema Guide](https://img.shields.io/badge/Schema%20Guide-3FB950?style=for-the-badge&logo=readthedocs&logoColor=white)](SCHEMA_GUIDE.en.md)
 [![AI-Agents Guide](https://img.shields.io/badge/AI--Agents%20Guide-8957E5?style=for-the-badge&logo=openai&logoColor=white)](AGENTS_SCHEMA_GUIDE.md)
 [![Русский](https://img.shields.io/badge/%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-2D333B?style=for-the-badge&logo=libretranslate&logoColor=white)](SPEC.md)
 
-This document specifies the reference binary **wire format**, **Constructor ID (C-ID)** derivation rules, decoding limits, validation requirements, and **Layer** versioning model for the Typikon protocol (`0.4.2`).
+This document specifies the reference binary **wire format**, **Constructor ID (C-ID)** derivation rules, decoding limits, validation requirements, and **Layer** versioning model for the Typikon protocol (`0.4.3`).
 
 Any codec implementation (Rust, Go, TypeScript, Python, or third-party) is conformant with Typikon if it produces and accepts byte-for-byte identical packets and rejects the same classes of malformed input as the reference Rust wire core (`src/wire.rs`, `src/codec.rs`, `src/constructor.rs`, `src/fingerprint.rs`, `src/limits.rs`).
 

@@ -2,7 +2,7 @@
 
 ![Typikon Protocol](assets/cover.png)
 
-[![Версия](https://img.shields.io/badge/%D0%92%D0%B5%D1%80%D1%81%D0%B8%D1%8F-0.4.2%20Beta-5865F2?style=for-the-badge&logo=github&logoColor=white)](#что-реально-проверено)
+[![Версия](https://img.shields.io/badge/%D0%92%D0%B5%D1%80%D1%81%D0%B8%D1%8F-0.4.3%20Beta-5865F2?style=for-the-badge&logo=github&logoColor=white)](#что-реально-проверено)
 [![Тесты](https://img.shields.io/badge/%D0%A2%D0%B5%D1%81%D1%82%D1%8B-101%20Rust%20%2B%2012%20TS-3FB950?style=for-the-badge&logo=githubactions&logoColor=white)](#что-реально-проверено)
 [![Evgeny Gerber](https://img.shields.io/badge/Evgeny%20Gerber-2AABEE?style=for-the-badge&logo=telegram&logoColor=white)](https://ripcats.t.me)
 [![Спецификация](https://img.shields.io/badge/%D0%A1%D0%BF%D0%B5%D1%86%D0%B8%D1%84%D0%B8%D0%BA%D0%B0%D1%86%D0%B8%D1%8F-Wire%20Codec-0969DA?style=for-the-badge&logo=gitbook&logoColor=white)](SPEC.md)
@@ -14,7 +14,7 @@
 
 Rust core поддерживает zero-copy borrowed views для строк, байтов и lazy-коллекций; Go и TypeScript генерируют собственные нативные wire-кодеки с packet-backed lazy-коллекциями и owner-preserving обёртками, а Python кодирует и декодирует через эталонный Rust wire core (PyO3 + `pythonize`) с owner-backed `memoryview`.
 
-> **Beta-версия (0.4.2).** Проект собирается, тестируется в CI и генерирует рабочие артефакты, но формат протокола и правила вычисления C-ID ещё могут измениться.
+> **Beta-версия (0.4.3).** Проект собирается, тестируется в CI и генерирует рабочие артефакты, но формат протокола и правила вычисления C-ID ещё могут измениться.
 
 ## Документация
 
